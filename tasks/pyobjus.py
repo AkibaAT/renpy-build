@@ -50,7 +50,7 @@ DEF PYOBJUS_CYTHON_3 = True
 """)
         )
 
-    c.run("""cython pyobjus.pyx""")
+    c.run("""python -m cython pyobjus.pyx""")
 
     c.run("""install -d {{ install }}/pyobjus""")
 
