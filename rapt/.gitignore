@@ -23,5 +23,7 @@
 /project/app/release
 
 /renpy
+/Jdk
+/Jdk.tmp
 /Sdk
 /local.properties
