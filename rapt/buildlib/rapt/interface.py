@@ -186,14 +186,12 @@ class Interface:
         Causes the program to terminate with a message, and a failure code.
         """
 
-        prompt = prompt.replace("[JDK_REQUIREMENT]", str(plat.jdk_requirement))
-
         print()
         self.write(prompt)
 
         sys.exit(-1)
 
-    def call(self, args, cancel=False, use_path=False, yes=False):
+    def call(self, args, cancel=False, yes=False, env=None):
         """
         Executes `args` as a program. Raises subprocess.CalledProcessError
         if the program fails.
@@ -202,15 +200,15 @@ class Interface:
             If true, this is an expensive call that the user may be offered
             the opportunity to cancel.
 
-        `use_path`
-            If true, searches the system path for the file.
-
         `yes`
             Repeatedly sends 'y\n' to the command's stdin.
+
+        `env`
+            If not None, the environment to run the command with.
         """
 
         if yes:
-            p = subprocess.Popen(args, cwd=plat.RAPT_PATH, stdin=subprocess.PIPE)
+            p = subprocess.Popen(args, cwd=plat.RAPT_PATH, stdin=subprocess.PIPE, env=env)
 
             try:
                 while p.poll() is None:
@@ -223,7 +221,7 @@ class Interface:
             p.wait()
 
         else:
-            subprocess.check_call(args, cwd=plat.RAPT_PATH)
+            subprocess.check_call(args, cwd=plat.RAPT_PATH, env=env)
 
     def download(self, url, dest):
         """
@@ -233,6 +231,8 @@ class Interface:
         import requests
 
         resp = requests.get(url)
+        resp.raise_for_status()
+
         with open(dest, "wb") as f:
             f.write(resp.content)
 

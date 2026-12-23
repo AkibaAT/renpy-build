@@ -4,7 +4,7 @@ import os
 import shutil
 import subprocess
 
-from . import plat
+from . import install_sdk, plat
 from .properties import set_property, get_property, local_properties, bundle_properties
 from .configure import Configuration
 
@@ -99,6 +99,8 @@ def generate_android_keys(interface, base):
     ):
         return
 
+    install_sdk.install_jdk(interface)
+
     if not run(
         interface,
         plat.keytool,
@@ -119,9 +121,8 @@ def generate_android_keys(interface, base):
         dname,
         "-validity",
         "20000",
-        use_path=True,
     ):
-        interface.fail(__("Could not create android.keystore. Is keytool in your path?"))
+        interface.fail(__("Could not create android.keystore."))
 
     interface.success(__("I've finished creating android.keystore. Please back it up, and keep it in a safe place."))
 

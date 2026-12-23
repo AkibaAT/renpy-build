@@ -1,6 +1,9 @@
 #!/usr/bin/env python
 
+import hashlib
 import os
+import tarfile
+import urllib.parse
 import zipfile
 import shutil
 import subprocess
@@ -39,30 +42,69 @@ def run_slow(interface, *args, **kwargs):
 
 
 ##############################################################################
-def check_java(interface):
+def unpack_jdk(archive):
     """
-    Checks for the presence of the correct Java version.
+    Extracts the JDK `archive` into RAPT.
     """
 
-    interface.info(__("I'm compiling a short test program, to see if you have a working JDK on your system."))
+    staging = plat.path("Jdk.tmp")
 
-    if not run_slow(interface, plat.javac, plat.path("buildlib/CheckJDK.java"), use_path=True):
+    if os.path.exists(staging):
+        shutil.rmtree(staging)
+
+    if plat.windows:
+        with zipfile.ZipFile(archive) as zf:
+            zf.extractall(staging)
+    else:
+        with tarfile.open(archive) as tf:
+            tf.extractall(staging, filter="data")
+
+    # Renamed last, so a partial JDK is never used.
+    plat.rename(staging, plat.path("Jdk"))
+
+
+def install_jdk(interface):
+    """
+    Downloads the JDK into RAPT, if it's not already there.
+    """
+
+    if os.path.exists(plat.java):
+        return
+
+    if plat.jdk_platform not in plat.jdk_sha256:
+        interface.fail(__("Android packages can't be built on this type of computer."))
+
+    filename = f"OpenJDK21U-jdk_{plat.jdk_platform}_hotspot_{plat.jdk_version.replace('+', '_')}"
+    filename += ".zip" if plat.windows else ".tar.gz"
+
+    url = "https://github.com/adoptium/temurin21-binaries/releases/download/"
+    url += urllib.parse.quote(f"jdk-{plat.jdk_version}/{filename}")
+
+    archive = plat.path(filename)
+
+    interface.info(__("I'm downloading the Java Development Kit. This might take a while."))
+
+    interface.download(url, archive)
+
+    with open(archive, "rb") as f:
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+
+    if digest != plat.jdk_sha256[plat.jdk_platform]:
+        os.unlink(archive)
+        interface.fail(__("The Java Development Kit download is damaged. Please try again."))
+
+    interface.info(__("I'm extracting the Java Development Kit."))
+
+    interface.background(lambda: unpack_jdk(archive))
+
+    os.unlink(archive)
+
+    if not os.path.exists(plat.java):
         interface.fail(
-            __(
-                "I was unable to use javac to compile a test file. If you haven't installed the Java Development Kit yet, please download it from:\n\n{a=https://adoptium.net}https://adoptium.net/{/a}\n\nThe JDK is different from the JRE, so it's possible you have Java without having the JDK. Please install JDK [JDK_REQUIREMENT], and add it to your PATH.\n\nWithout a working JDK, I can't continue."
-            )
+            __("I was unable to extract the Java Development Kit. Please check that you have enough free disk space.")
         )
 
-    if not run_slow(
-        interface, plat.java, "-classpath", plat.path("buildlib"), "CheckJDK", str(plat.jdk_requirement), use_path=True
-    ):
-        interface.fail(
-            __(
-                "The version of Java on your computer does not appear to be JDK [JDK_REQUIREMENT], which is required to build Android apps. If you need to install a newer JDK, you can download it from:\n\n{a=https://adoptium.net/}https://adoptium.net/{/a}, and add it to your PATH.\n\nYou can also set the JAVA_HOME environment variable to use a different version of Java."
-            )
-        )
-
-    interface.success(__("The JDK is present and working. Good!"))
+    interface.success(__("I've finished installing the Java Development Kit."))
 
 
 class _FixedZipFile(zipfile.ZipFile):
@@ -182,13 +224,13 @@ def get_packages(interface):
     if packages:
         interface.info(__("I'm about to download and install the required Android packages. This might take a while."))
 
-        if not run_slow(interface, plat.sdkmanager, "--update", yes=True):
+        if not run_slow(interface, plat.sdkmanager, "--update", yes=True, env=plat.java_environ()):
             interface.fail(__("I was unable to accept the Android licenses."))
 
-        if not run_slow(interface, plat.sdkmanager, "--licenses", yes=True):
+        if not run_slow(interface, plat.sdkmanager, "--licenses", yes=True, env=plat.java_environ()):
             interface.fail(__("I was unable to accept the Android licenses."))
 
-        if not run_slow(interface, plat.sdkmanager, yes=True, *packages):
+        if not run_slow(interface, plat.sdkmanager, *packages, yes=True, env=plat.java_environ()):
             interface.fail(__("I was unable to install the required Android packages."))
 
     interface.success(__("I've finished installing the required Android packages."))
@@ -201,7 +243,7 @@ def install_sdk(interface):
 
     rapt.build.copy_project(False)
 
-    check_java(interface)
+    install_jdk(interface)
 
     unpack_sdk(interface)
 
