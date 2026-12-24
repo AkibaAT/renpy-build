@@ -25,7 +25,7 @@ jobs:
           PYTHONPATH: .
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install jinja2 requests https://github.com/mikr/xcodeprojer/archive/refs/heads/master.zip
+          .venv/bin/pip install jinja2 requests https://github.com/mikr/xcodeprojer/archive/5a1679f0fa2a0720b5e3076c5ec6fc1e3ffa0e0d.zip
           .venv/bin/python -m unittest discover tests
 
   build-amd64:

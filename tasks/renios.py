@@ -7,25 +7,33 @@ import zipfile
 from renpybuild.context import Context
 from renpybuild.task import task
 
+version = "5a1679f0fa2a0720b5e3076c5ec6fc1e3ffa0e0d"
+
 
 @task(kind="host")
 def download(c: Context):
-    url = "https://github.com/mikr/xcodeprojer/archive/refs/heads/master.zip"
-    dest = c.expand("xcodeprojer-master.zip")
+    c.var("version", version)
+
+    url = "https://github.com/mikr/xcodeprojer/archive/{{ version }}.zip"
+    dest = c.expand("xcodeprojer-{{ version }}.zip")
 
     c.download(url, dest)
 
 
 @task(kind="host")
 def unpack(c: Context):
-    c.clean("{{ tmp }}/source/xcodeprojer-master")
+    c.var("version", version)
 
-    with zipfile.ZipFile(c.path("{{ tmp }}/tars/xcodeprojer-master.zip")) as zf:
+    c.clean("{{ tmp }}/source/xcodeprojer-{{ version }}")
+
+    with zipfile.ZipFile(c.path("{{ tmp }}/tars/xcodeprojer-{{ version }}.zip")) as zf:
         zf.extractall(c.path("{{ tmp }}/source"))
 
 
 @task(kind="host", always=True)
 def copytree(c: Context):
+    c.var("version", version)
+
     # This task runs on every build, including ones that don't include iOS and so won't
     # recreate the prebuilt libraries. Keep them outside of renios while it's replaced.
     prebuilt = c.path("{{ renios }}/prototype/prebuilt")
@@ -37,7 +45,7 @@ def copytree(c: Context):
 
     c.copytree("{{ root }}/renios", "{{ renios }}")
 
-    c.copy("{{ tmp }}/source/xcodeprojer-master/xcodeprojer.py", "{{ renios }}/buildlib/xcodeprojer.py")
+    c.copy("{{ tmp }}/source/xcodeprojer-{{ version }}/xcodeprojer.py", "{{ renios }}/buildlib/xcodeprojer.py")
 
     c.rmtree("{{ renios }}/prototype/prebuilt")
     c.rmtree("{{ renios }}/prototype/base")

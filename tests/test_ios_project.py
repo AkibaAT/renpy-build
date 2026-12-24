@@ -32,12 +32,13 @@ class IOSProjectTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        dependency = ROOT / os.environ.get("RENPY_BUILD_TMP", "tmp") / "source" / "xcodeprojer-master"
+        source = ROOT / os.environ.get("RENPY_BUILD_TMP", "tmp") / "source"
+        dependencies = [str(path) for path in source.glob("xcodeprojer-*")]
         spec = importlib.util.spec_from_file_location("renios_create", ROOT / "renios/buildlib/renios/create.py")
         assert spec is not None and spec.loader is not None
         cls.create = importlib.util.module_from_spec(spec)
 
-        with patch.object(sys, "path", [str(dependency), *sys.path]):
+        with patch.object(sys, "path", [*dependencies, *sys.path]):
             spec.loader.exec_module(cls.create)
 
     def assert_scene_configuration(self, plist: dict) -> None:
