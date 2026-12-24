@@ -1,4 +1,5 @@
 import argparse
+import filecmp
 import os
 import shutil
 import sys
@@ -42,6 +43,29 @@ Platform("ios", "sim-arm64")
 Platform("web", "wasm")
 
 
+def setup_tars_directories():
+    """
+    Copies new and changed files from renpy/tars to tars.
+    """
+
+    renpy_tars = root / "renpy" / "tars"
+    main_tars = root / "tars"
+
+    if not renpy_tars.is_dir():
+        return
+
+    main_tars.mkdir(exist_ok=True)
+
+    for src in renpy_tars.iterdir():
+        dst = main_tars / src.name
+
+        if not src.is_file() or (dst.exists() and filecmp.cmp(src, dst)):
+            continue
+
+        print(f"Copying {src.name} from renpy/tars to tars/")
+        shutil.copy2(src, dst)
+
+
 def parse_targets(args: argparse.Namespace) -> tuple[set[str], set[str]]:
     """Parse and validate target filters before building or removing build state."""
 
@@ -64,6 +88,7 @@ def parse_targets(args: argparse.Namespace) -> tuple[set[str], set[str]]:
 
 
 def build(args):
+    setup_tars_directories()
 
     platforms, archs = parse_targets(args)
 
