@@ -27,6 +27,13 @@ def build(c: Context):
         c.run("""./Configure cc no-shared no-asm no-engine no-apps threads --prefix="{{ install }}" """)
     elif c.platform == "web":
         raise Exception("OpenSSL isn't configured to be build for web")
+    elif c.platform == "ios":
+        if c.arch in ["sim-x86_64", "sim-arm64"]:
+            # iOS Simulator
+            c.run("""./Configure iossimulator-xcrun no-shared no-asm no-engine no-apps threads --prefix="{{ install }}" """)
+        else:
+            # iOS Device (arm64, armv7s)
+            c.run("""./Configure ios64-xcrun no-shared no-asm no-engine no-apps threads --prefix="{{ install }}" """)
     else:
         c.run("""./Configure cc no-shared no-asm no-engine no-apps threads -lpthread --prefix="{{ install }}" """)
 
