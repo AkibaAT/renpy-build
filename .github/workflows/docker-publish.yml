@@ -139,11 +139,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Check if the tag is on the release branch
+        id: branch
+        run: |
+          STATUS=""
+
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/release...$GITHUB_REF_NAME" --jq .status)
+          fi
+
+          case "$STATUS" in
+            identical|behind) echo "latest=true" ;;
+            *) echo "latest=false" ;;
+          esac | tee -a "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}
+          flavor: latest=${{ steps.branch.outputs.latest }}
 
       - name: Create and push multi-arch manifest
         id: push
