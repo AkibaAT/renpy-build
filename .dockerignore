@@ -1,0 +1,9 @@
+# Private keys and local state stay out of the image.
+/.claude
+/.idea
+/.venv
+/keys
+/pygame_sdl2
+/renpy
+/renpyweb
+/tmp
