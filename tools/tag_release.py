@@ -55,7 +55,7 @@ def tag_release(repos: list[pathlib.Path], branch: str) -> str:
     semver = version.rpartition(".")[0]
     tag = f"v{version}"
 
-    if branch not in ("release", f"okapy/{semver}"):
+    if branch != f"okapy/{semver}":
         raise SystemExit(f"{branch} contains Ren'Py {version}.")
 
     for repo in repos:
@@ -70,7 +70,7 @@ def tag_release(repos: list[pathlib.Path], branch: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("branch", help="release or okapy/<version>")
+    parser.add_argument("branch", help="okapy/<version>")
     parser.add_argument("--renpy", type=pathlib.Path, default=ROOT / "renpy", help="the renpy repository")
     args = parser.parse_args()
 

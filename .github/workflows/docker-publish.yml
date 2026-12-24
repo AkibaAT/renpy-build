@@ -139,19 +139,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Check if the tag is on the release branch
-        id: branch
+      - name: Check if the tag has the newest version
+        id: version
         run: |
-          STATUS=""
+          LATEST=false
 
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/release...$GITHUB_REF_NAME" --jq .status)
+            VERSIONS=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/okapy/" --jq '.[].ref | ltrimstr("refs/heads/okapy/") | select(test("^[0-9]"))')
+            NEWEST=$(echo "$VERSIONS" | sort -V | tail -n 1)
+
+            case "$GITHUB_REF_NAME" in
+              "v$NEWEST".*) LATEST=true ;;
+            esac
           fi
 
-          case "$STATUS" in
-            identical|behind) echo "latest=true" ;;
-            *) echo "latest=false" ;;
-          esac | tee -a "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" | tee -a "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -160,7 +162,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_LOWER }}
-          flavor: latest=${{ steps.branch.outputs.latest }}
+          flavor: latest=${{ steps.version.outputs.latest }}
 
       - name: Create and push multi-arch manifest
         id: push
