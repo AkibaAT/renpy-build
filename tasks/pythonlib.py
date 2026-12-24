@@ -220,9 +220,14 @@ def python3(c: Context):
         c.path("{{ install }}/lib/{{ pythonver }}/site-packages"),
         c.path("{{ pytmp }}/pyjnius"),
         c.path("{{ pytmp }}/pyobjus"),
-        c.path("{{ pytmp }}/steam"),
         c.path("{{ source }}/brotli"),
     ]
+
+    # steam.py only generates steamapi in these cases.
+    has_steam = c.platform in {"linux", "windows", "mac"} and c.path("{{ host }}/steam/sdk").exists()
+
+    if has_steam:
+        search.append(c.path("{{ pytmp }}/steam"))
 
     dist = c.path("{{ distlib }}/{{ pythonver }}")
     c.clean("{{ distlib }}/{{ pythonver }}")
@@ -252,7 +257,7 @@ def python3(c: Context):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(fn, dest)
 
-    if not c.path("{{host}}/steam/sdk").exists():
+    if not has_steam:
         used_rules.add("steamapi")
 
     if rules - used_rules:
