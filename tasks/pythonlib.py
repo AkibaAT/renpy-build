@@ -266,12 +266,13 @@ def python3(c: Context):
 
     c.copy("{{ runtime }}/sitecustomize.py", "{{ distlib }}/{{ pythonver }}/sitecustomize.py")
 
+    import os
     import socket
 
     with open(c.path("{{ distlib }}/{{ pythonver }}/sitecustomize.py"), "a") as f:
         f.write("\n")
         f.write("import site\n")
-        if socket.gethostname() == "eileen":
+        if socket.gethostname() == "eileen" or os.environ.get("OKAPY_OFFICIAL_BUILD") == "true":
             f.write("site.renpy_build_official = True\n")
 
     c.compile("{{ distlib }}/{{ pythonver }}/sitecustomize.py")

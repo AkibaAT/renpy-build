@@ -23,7 +23,7 @@ with an iOS 15.0 minimum deployment target.
 Android NDK
 -----------
 
-* android-ndk-r27c-linux.zip
+* android-ndk-r29-linux.zip
 
 Downloaded from https://developer.android.com/ndk/downloads .
 
