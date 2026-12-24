@@ -158,6 +158,23 @@ renpy-build itself may require deleting the tmp/ directory and a complete
 rebuild, though simple changes may not require that. You may also need to
 run prepare.sh again.
 
+Releasing
+---------
+
+A release is built from a tag with the same name in renpy-build and renpy. Push
+the ``release`` or ``okapy/<version>`` branch in both, and wait for the build to
+finish. Then create the tags with::
+
+    python3 tools/tag_release.py okapy/8.6.2
+
+The script prints the commands that push the tags. Pushing the renpy tag builds
+and publishes the release. Tags on ``release`` are offered to users as updates.
+
+Each tag also has a Docker image. To use it, check out the tag in renpy and open
+a shell with::
+
+    RENPY_BUILD_TAG=<tag> docker compose run --rm builder
+
 iOS SDK Compatibility
 ---------------------
 
