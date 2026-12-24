@@ -39,7 +39,7 @@ cdef JNIEnv *get_platform_jnienv():
     return SDL_GetAndroidJNIEnv()
 """)
 
-    c.run("""cython jnius.pyx""")
+    c.run("""python -m cython jnius.pyx""")
 
     c.run("""install -d {{ pytmp }}/pyjnius/jnius""")
     c.run("""install env.py __init__.py reflect.py signatures.py {{ pytmp }}/pyjnius/jnius""")
