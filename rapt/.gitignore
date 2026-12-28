@@ -9,19 +9,17 @@
 
 /build_moonlight.sh
 
-/project/.idea/caches/
-/project/app/src/main/assets/
-/project/renpyandroid/src/main/jniLibs/
-/project/renpyandroid/src/main/private/
-/project/app/src/main/AndroidManifest.xml
-/project/app/src/main/res/values/strings.xml
-/project/renpyandroid/src/main/AndroidManifest.xml
-/project/renpyandroid/src/main/java/org/renpy/android/Constants.java
-/project/renpyandroid/src/main/res/values/strings.xml
-/project/app/build.gradle
-/project/app/src/main/res/mipmap-*dpi/
-/project/app/release
-
 /renpy
+/Jdk
+/Jdk.tmp
 /Sdk
-/local.properties
+/symbols
+**/local.properties
+**/bundle.properties
+/project/
+/OpenJDK*-jdk_*
+/commandlinetools-*.zip
+/jdk.txt
+/sdk.txt
+*.keystore
+*.jks

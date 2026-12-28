@@ -8,10 +8,10 @@ the same manner that is used to make official Ren'Py releases.
 Requirements
 -------------
 
-Ren'Py Build requires a computer running Ubuntu 24.04. While it can run on
+Ren'Py Build requires a computer running Ubuntu 26.04. While it can run on
 a desktop computer, portions of the build process must run at root, and the
 whole process has security implications. My recommendation is to create a
-virtual machine, install Ubuntu 24.04 on it, and run this procedure on
+virtual machine, install Ubuntu 26.04 on it, and run this procedure on
 that machine.
 
 The virtual machine must be provisioned with at least 64 GB of disk space.
@@ -41,24 +41,25 @@ Preparing
 ---------
 
 To get ready to build, log in as the rb user, and then run the following
-commands to instal git and clone renpy-build::
+commands to install git and clone renpy-build and your engine fork::
 
     sudo apt install git
-    git clone https://github.com/renpy/renpy-build
+    git clone -b development https://github.com/AkibaAT/renpy-build.git
+    cd renpy-build
+    git clone -b development <engine-repo-url> renpy
+    NOPULL=1 ./prepare.sh
 
-Change into the renpy-build directory, and run prepare.sh::
-
-    cd ~/renpy-build
-    ./prepare.sh
+For release builds, use the same ``okapy/<version>`` branch in both clones.
+Keep ``NOPULL=1`` when rerunning preparation so the nightly update script
+doesn't reset local changes.
 
 **This will globally change your system.**  It will install packages from Ubuntu
-and LLVM repositories, and the UV website. Please make sure you're comfortable with
-this change before continuing.
+and the UV website. Please make sure you're comfortable with this change before
+continuing.
 
 This will first install all the packages required to build Ren'Py, and
-then it will clone Ren'Py. It will also create a python
-virtual environment with the tools in it. If this completes successfully,
-you are ready to build.
+create a python virtual environment with the tools in it. If this completes
+successfully, you are ready to build.
 
 Finally, a number of files need to be downloaded from third parties. These
 are listed in `tars/README.rst <tars/README.rst>`_ .
@@ -73,6 +74,10 @@ You'll need to be in the renpy-build directory to build. If you're not, run::
 It should then be possible to build using the command::
 
     ./build.sh
+
+On ARM64 hosts, pass explicit target flags (for example,
+``./build.sh --platform linux --arch aarch64``), since the Android NDK and
+Windows cross-compiler require x86_64.
 
 The build command can take some options:
 

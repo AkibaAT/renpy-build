@@ -23,21 +23,21 @@ with an iOS 15.0 minimum deployment target.
 Android NDK
 -----------
 
-* android-ndk-r27c-linux.zip
+* android-ndk-r29-linux.zip
 
 Downloaded from https://developer.android.com/ndk/downloads .
 
 Live2D Cubism SDK for Native
 ----------------------------
 
-* CubismSDKforNative-5-r.5.zip
+* CubismSdkForNative-5-*.zip
 
 Downloaded from https://www.live2d.com/en/download/cubism-sdk/ .
 
 Steamworks SDK
 --------------
 
-* steamworks_sdk_160.zip
+* steamworks_sdk_165.zip
 
 Downloaded from https://partner.steamgames.com/doc/sdk , which is only
 available to Steam partners. Ren'Py will build without the Steamworks

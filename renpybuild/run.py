@@ -1,4 +1,5 @@
 import os
+import platform
 import re
 import sys
 import shlex
@@ -130,6 +131,8 @@ def build_environment(c):
 
     c.var("sysroot", c.tmp / f"sysroot.{c.platform}-{c.arch}")
     c.var("build_platform", sysconfig.get_config_var("HOST_GNU_TYPE"))
+    c.var("host_multiarch", sysconfig.get_config_var("MULTIARCH") or f"{platform.machine()}-linux-gnu")
+    c.var("python", shlex.quote(sys.executable), expand=False)
 
     c.env("CPPFLAGS", "-I{{ install }}/include  -DSDL_MAIN_HANDLED")
     c.env("CFLAGS", "-O3 -I{{ install }}/include -DSDL_MAIN_HANDLED")
