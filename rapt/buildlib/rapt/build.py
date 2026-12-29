@@ -639,12 +639,12 @@ def build(
     if not os.path.isdir(os.path.join(directory, "game")):
         iface.fail(__("{} does not contain a Ren'Py game.").format(directory))
 
-    install_sdk.check_java(iface)
-
     config = configure.Configuration(directory)
 
     if config.package is None:
         iface.fail(__("Run configure before attempting to build the app."))
+
+    install_sdk.install_jdk(iface)
 
     if version is not None:
         split_version = [i for i in version.split(".") if i.isdigit()]
@@ -795,7 +795,7 @@ def build(
         command = "assembleRelease"
 
     try:
-        iface.call([plat.gradlew, "-p", plat.path("project"), command], cancel=True)
+        iface.call([plat.gradlew, "-p", plat.path("project"), command], cancel=True, env=plat.java_environ())
 
     except subprocess.CalledProcessError:
         iface.fail(__("The build seems to have failed."))
@@ -835,7 +835,8 @@ def build(
                     "--output=" + plat.path("project/app/build/outputs/bundle/release/app-release.apks"),
                     "--local-testing",
                 ]
-                + get_local_key_properties()
+                + get_local_key_properties(),
+                env=plat.java_environ(),
             )
 
             iface.call(
@@ -846,7 +847,8 @@ def build(
                     "install-apks",
                     "--apks=" + plat.path("project/app/build/outputs/bundle/release/app-release.apks"),
                     "--adb=" + plat.adb,
-                ]
+                ],
+                env=plat.java_environ(),
             )
 
         except subprocess.CalledProcessError:
@@ -903,9 +905,10 @@ def distclean(interface):
         if os.path.exists(path):
             os.unlink(path)
 
-    rm("buildlib/CheckJDK8.class")
     rmdir("project")
     rmdir("bin")
+    rmdir("Jdk")
+    rmdir("Jdk.tmp")
 
     try:
         rmdir("Sdk")

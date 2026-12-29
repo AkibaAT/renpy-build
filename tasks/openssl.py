@@ -27,6 +27,16 @@ def build(c: Context):
         c.run("""./Configure cc no-shared no-asm no-engine no-apps threads --prefix="{{ install }}" """)
     elif c.platform == "web":
         raise Exception("OpenSSL isn't configured to be build for web")
+    elif c.platform == "ios":
+        # CC/RANLIB from the environment override the -xcrun defaults on Linux cross-builds.
+        if c.arch == "sim-x86_64":
+            c.run("""./Configure iossimulator-x86_64-xcrun no-shared no-asm no-engine no-apps threads --prefix="{{ install }}" """)
+        elif c.arch == "sim-arm64":
+            c.run("""./Configure iossimulator-arm64-xcrun no-shared no-asm no-engine no-apps threads --prefix="{{ install }}" """)
+        elif c.arch == "arm64":
+            c.run("""./Configure ios64-xcrun no-shared no-asm no-engine no-apps threads --prefix="{{ install }}" """)
+        else:
+            raise ValueError(f"Unsupported iOS arch: {c.arch}")
     else:
         c.run("""./Configure cc no-shared no-asm no-engine no-apps threads -lpthread --prefix="{{ install }}" """)
 

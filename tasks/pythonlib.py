@@ -1,6 +1,7 @@
 from renpybuild.context import Context
 from renpybuild.task import task
 
+import os
 import shutil
 import re
 
@@ -252,7 +253,7 @@ def python3(c: Context):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(fn, dest)
 
-    if not c.path("{{host}}/steam/sdk").exists():
+    if not c.path("{{ pytmp }}/steam/steamapi.py").exists():
         used_rules.add("steamapi")
 
     if rules - used_rules:
@@ -266,7 +267,7 @@ def python3(c: Context):
     with open(c.path("{{ distlib }}/{{ pythonver }}/sitecustomize.py"), "a") as f:
         f.write("\n")
         f.write("import site\n")
-        if socket.gethostname() == "eileen":
+        if socket.gethostname() == "eileen" or os.environ.get("OKAPY_OFFICIAL_BUILD", "").lower() in ("true", "1"):
             f.write("site.renpy_build_official = True\n")
 
     c.compile("{{ distlib }}/{{ pythonver }}/sitecustomize.py")

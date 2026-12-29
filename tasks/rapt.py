@@ -1,4 +1,5 @@
 import os
+import shutil
 import time
 import zipfile
 
@@ -42,7 +43,24 @@ def unpack(c: Context):
 
 @task(kind="host", always=True)
 def copy(c: Context):
-    c.copytree("{{ root }}/rapt", "{{ rapt }}")
+    # Exclude local RAPT SDK, JDK, game project, and signing state.
+    rapt_root = os.path.normpath(str(c.path("{{ root }}/rapt")))
+    root_only = shutil.ignore_patterns(
+        "bin", "dist", "renpy", "symbols",
+        "Jdk", "Jdk.tmp", "Sdk", "jdk.txt", "sdk.txt", "project",
+        "OpenJDK*-jdk_*", "commandlinetools-*.zip",
+    )
+    nested = shutil.ignore_patterns(
+        "*.keystore", "*.jks", "*.pyc", "*.pyo", "local.properties", "bundle.properties", "__pycache__", ".gradle",
+    )
+
+    def ignore_rapt(directory, names):
+        ignored = nested(directory, names)
+        if os.path.normpath(directory) == rapt_root:
+            ignored |= root_only(directory, names)
+        return ignored
+
+    c.copytree("{{ root }}/rapt", "{{ rapt }}", ignore=ignore_rapt)
 
     c.var("version", markupsafe_version)
     c.copytree("{{ tmp }}/source/markupsafe-{{ version }}/src/markupsafe", "{{ rapt }}/buildlib/markupsafe")
@@ -57,9 +75,6 @@ def copy(c: Context):
     c.rmtree("{{ rapt }}/prototype/renpyandroid/src/main/java/org/jnius")
 
     os.unlink(c.path("{{ rapt }}/prototype/renpyandroid/src/main/java/org/renpy/android/Constants.java"))
-
-    if c.path("{{ rapt }}/prototype/local.properties").exists():
-        os.unlink(c.path("{{ rapt }}/prototype/local.properties"))
 
     c.rmtree("{{ rapt }}/prototype/app/src/main/res/mipmap-mdpi")
     c.rmtree("{{ rapt }}/prototype/app/src/main/res/mipmap-hdpi")

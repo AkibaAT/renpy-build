@@ -1,6 +1,6 @@
 #!/bin/bash
 
-set -e
+set -eo pipefail
 
 
 ROOT=$(cd $(dirname $0); pwd)
@@ -8,39 +8,33 @@ REFS=$ROOT
 BASE="$ROOT"
 LLVM_MAJOR=22
 
-export DEBIAN_FRONTEND=noninteractive
+export PATH="$HOME/.local/bin:$PATH"
 
-mkdir -p $ROOT/tmp
+sudo=()
+if (( EUID != 0 )); then
+    sudo=(sudo)
+fi
 
-# Needed to install packages.
-sudo apt-get update
-
-# Needed to install LLVM.
-sudo apt-get install --no-install-recommends -y \
-    software-properties-common wget ca-certificates
-
-# Clang is needed to compile for many platforms.
-wget -O tmp/llvm.sh https://apt.llvm.org/llvm.sh
-chmod +x tmp/llvm.sh
-sudo tmp/llvm.sh $LLVM_MAJOR
+"${sudo[@]}" apt-get update
 
 # Install all build and runtime dependencies in one command.
 #   git build-essential ccache ... : build tools
-#   llvm-22 clang-22 : needed to compile for many platforms
+#   llvm-22 clang-22 lld-22 : needed to compile and link for many platforms
 #   python3-dev python3-pip python3-venv : python build deps
-#   curl : to install python2 pip
+#   curl wget ca-certificates : downloading tools and sources
 #   python3-jinja2 : needed by renpy-build itself
 #   debootstrap : needed by sysroot
 #   libgmp-dev libmpfr-dev libmpc-dev : needed by gcc
 #   libssl-dev libbz2-dev liblzma-dev : needed by hostpython
 #   bc : needed by brotli
-#   ninja-build : needed for meson and cmake
+#   7zip : needed for building Windows self-extracting archives
+#   cmake ninja-build : needed for meson and cmake
 #   libassimp-dev libavcodec-dev ... : OS deps required by Ren'Py
-sudo apt-get install --no-install-recommends -y \
-    git build-essential ccache unzip autoconf autoconf-archive automake libtool-bin pkg-config \
-    llvm-$LLVM_MAJOR clang-$LLVM_MAJOR \
+"${sudo[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+    git build-essential ccache unzip 7zip autoconf autoconf-archive automake libtool-bin pkg-config \
+    llvm-$LLVM_MAJOR clang-$LLVM_MAJOR lld-$LLVM_MAJOR \
     python3-dev python3-pip python3-venv \
-    curl \
+    curl wget ca-certificates \
     python3-jinja2 \
     debootstrap \
     libgmp-dev libmpfr-dev libmpc-dev \
@@ -53,24 +47,27 @@ sudo apt-get install --no-install-recommends -y \
     libswresample-dev \
     libswscale-dev \
     libharfbuzz-dev \
-    libfreetype6-dev \
+    libfreetype-dev \
     libfribidi-dev \
     libsdl3-dev \
     libsdl3-image-dev \
     libjpeg-dev
 
-# Darwin clang_rt is needed to prevent undefined symbol: __isPlatformVersionAtLeast
-sudo tar xzf "$BASE/prebuilt/clang_rt.tar.gz" -C /usr/lib/clang/$LLVM_MAJOR/lib/
+if ! command -v uv >/dev/null; then
+    wget -qO- https://astral.sh/uv/install.sh | sh
+fi
 
-# UV
-wget -qO- https://astral.sh/uv/install.sh | sh
+# Darwin clang_rt is needed to prevent undefined symbol: __isPlatformVersionAtLeast
+CLANG_RESOURCE_DIR=$(clang-$LLVM_MAJOR -print-resource-dir)
+"${sudo[@]}" mkdir -p "$CLANG_RESOURCE_DIR/lib"
+"${sudo[@]}" tar xzf "$BASE/prebuilt/clang_rt.tar.gz" -C "$CLANG_RESOURCE_DIR/lib/"
 
 # Install the programs and virtualenvs (but not in a dev container - we use the
 # presence of nightly to check.)
 if [ -d "$ROOT/nightly" ]; then
     VENV="$ROOT/renpy/.venv"
 
-    export RENPY_DEPS_INSTALL=/usr::/usr/lib/x86_64-linux-gnu/
+    export RENPY_DEPS_INSTALL="/usr::/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/"
 
     . $BASE/nightly/git.sh
     . $BASE/nightly/python.sh

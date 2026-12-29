@@ -398,6 +398,7 @@ class Context:
         *,
         symlinks: bool = False,
         ignore_dangling_symlinks: bool = True,
+        ignore=None,
     ):
         """
         Copies the directory `src` to `dst`. If `dst` exists, it is removed.
@@ -416,6 +417,7 @@ class Context:
             dst_path,
             symlinks=symlinks,
             ignore_dangling_symlinks=ignore_dangling_symlinks,
+            ignore=ignore,
         )
 
     def rmtree(self, d: str):

@@ -9,6 +9,8 @@ from types import ModuleType
 import unittest
 from unittest.mock import patch
 
+from tasks.renios import version as xcodeprojer_version
+
 
 ROOT: Path = Path(__file__).resolve().parents[1]
 
@@ -28,17 +30,20 @@ class ProjectInterface:
 class IOSProjectTests(unittest.TestCase):
     """Check both plist producers through the project creation interface."""
 
-    create: ModuleType
+    def load_create(self) -> ModuleType:
+        source = ROOT / os.environ.get("RENPY_BUILD_TMP", "tmp") / "source"
+        dependency = source / f"xcodeprojer-{xcodeprojer_version}"
+        if not (dependency / "xcodeprojer.py").is_file() and not os.environ.get("CI"):
+            self.skipTest(f"Missing {dependency / 'xcodeprojer.py'}; unpack renios to run this test.")
 
-    @classmethod
-    def setUpClass(cls) -> None:
-        dependency = ROOT / os.environ.get("RENPY_BUILD_TMP", "tmp") / "source" / "xcodeprojer-master"
         spec = importlib.util.spec_from_file_location("renios_create", ROOT / "renios/buildlib/renios/create.py")
         assert spec is not None and spec.loader is not None
-        cls.create = importlib.util.module_from_spec(spec)
+        create = importlib.util.module_from_spec(spec)
 
         with patch.object(sys, "path", [str(dependency), *sys.path]):
-            spec.loader.exec_module(cls.create)
+            spec.loader.exec_module(create)
+
+        return create
 
     def assert_scene_configuration(self, plist: dict) -> None:
         manifest = plist["UIApplicationSceneManifest"]
@@ -60,6 +65,7 @@ class IOSProjectTests(unittest.TestCase):
             self.assert_scene_configuration(plistlib.load(source))
 
     def test_generated_project_adopts_scenes_and_preserves_customization(self) -> None:
+        create = self.load_create()
         with tempfile.TemporaryDirectory(dir=ROOT) as directory:
             staging = Path(directory)
             prototype = staging / "prototype"
@@ -72,9 +78,9 @@ class IOSProjectTests(unittest.TestCase):
             environment = os.environ.copy()
             environment.pop("RENPY_TEST_IOS", None)
 
-            with patch.object(self.create, "RENIOS", str(staging)), patch.dict(os.environ, environment, clear=True):
+            with patch.object(create, "RENIOS", str(staging)), patch.dict(os.environ, environment, clear=True):
                 destination = staging / "generated"
-                self.create.create_project(ProjectInterface(), str(destination), name="Scene Game", version="2.3")
+                create.create_project(ProjectInterface(), str(destination), name="Scene Game", version="2.3")
 
             with (destination / "Info.plist").open("rb") as source:
                 plist = plistlib.load(source)
@@ -83,7 +89,7 @@ class IOSProjectTests(unittest.TestCase):
             self.assertEqual(plist["CFBundleShortVersionString"], "2.3")
             self.assertEqual(plist["CFBundleIdentifier"], "$(PRODUCT_BUNDLE_IDENTIFIER)")
             with (destination / "SceneGame.xcodeproj/project.pbxproj").open() as source:
-                root, _ = self.create.xcodeprojer.parse(source.read())
+                root, _ = create.xcodeprojer.parse(source.read())
 
             settings = [
                 item["buildSettings"] for item in root["objects"].values()

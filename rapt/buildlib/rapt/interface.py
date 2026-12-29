@@ -1,3 +1,4 @@
+import os
 import webbrowser
 import textwrap
 import sys
@@ -8,6 +9,13 @@ from . import plat
 
 
 class Interface:
+    def log(self, msg):
+        """
+        Records a diagnostic message.
+        """
+
+        print(msg)
+
     def write(self, s, style=""):
         """
         Writes out s, in the given style and color.
@@ -186,14 +194,12 @@ class Interface:
         Causes the program to terminate with a message, and a failure code.
         """
 
-        prompt = prompt.replace("[JDK_REQUIREMENT]", str(plat.jdk_requirement))
-
         print()
         self.write(prompt)
 
         sys.exit(-1)
 
-    def call(self, args, cancel=False, use_path=False, yes=False):
+    def call(self, args, cancel=False, use_path=False, yes=False, env=None):
         """
         Executes `args` as a program. Raises subprocess.CalledProcessError
         if the program fails.
@@ -207,23 +213,31 @@ class Interface:
 
         `yes`
             Repeatedly sends 'y\n' to the command's stdin.
+
+        `env`
+            If not None, the environment to run the command with.
         """
 
         if yes:
-            p = subprocess.Popen(args, cwd=plat.RAPT_PATH, stdin=subprocess.PIPE)
+            with subprocess.Popen(args, cwd=plat.RAPT_PATH, stdin=subprocess.PIPE, env=env) as p:
+                try:
+                    while p.poll() is None:
+                        time.sleep(0.2)
+                        p.stdin.write(b"y\n")
+                        p.stdin.flush()
+                except Exception:
+                    pass
+                finally:
+                    try:
+                        p.stdin.close()
+                    except OSError:
+                        pass
 
-            try:
-                while p.poll() is None:
-                    time.sleep(0.2)
-                    p.stdin.write(b"y\n")
-                    p.stdin.flush()
-            except Exception:
-                pass
-
-            p.wait()
+                if p.wait():
+                    raise subprocess.CalledProcessError(p.returncode, args)
 
         else:
-            subprocess.check_call(args, cwd=plat.RAPT_PATH)
+            subprocess.check_call(args, cwd=plat.RAPT_PATH, env=env)
 
     def download(self, url, dest):
         """
@@ -232,9 +246,20 @@ class Interface:
 
         import requests
 
-        resp = requests.get(url)
-        with open(dest, "wb") as f:
-            f.write(resp.content)
+        try:
+            with requests.get(url, stream=True, timeout=60) as resp:
+                resp.raise_for_status()
+
+                with open(dest, "wb") as f:
+                    for chunk in resp.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            f.write(chunk)
+        except (requests.RequestException, OSError) as e:
+            try:
+                os.unlink(dest)
+            except OSError:
+                pass
+            self.fail(f"Failed to download {url}: {e}")
 
     def background(self, f):
         """

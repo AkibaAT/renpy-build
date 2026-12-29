@@ -1,0 +1,37 @@
+name: Tests
+
+on:
+  push:
+    branches: [ "development", "okapy/*" ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y python3-jinja2 python3-requests
+
+      - name: Run tests
+        env:
+          PYTHONPATH: .
+        run: |
+          version=$(python3 -c 'from tasks.renios import version; print(version)')
+          mkdir -p tmp/source
+          curl -fsSL --retry 3 "https://github.com/mikr/xcodeprojer/archive/$version.zip" -o tmp/xcodeprojer.zip
+          unzip -q tmp/xcodeprojer.zip -d tmp/source
+          rm tmp/xcodeprojer.zip
+          python3 -m unittest discover -v tests
